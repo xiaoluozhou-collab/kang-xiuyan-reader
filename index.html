@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>康岫岩老师情况介绍 · 移动朗读与语音批注</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --paper-bg: #FCF9FE;
+      --card-bg: #FFFFFF;
+      --ink-primary: #231929;
+      --ink-secondary: #5D5066;
+      --accent-teal: #6A0F8F;
+      --accent-teal-soft: #F4EBF8;
+      --accent-amber: #9333EA;
+      --accent-amber-bg: #F3E0FA;
+      --accent-amber-border: #A855F7;
+      --border-warm: #E7DCEE;
+      --doc-font-size: 25px;
+      --doc-line-height: 1.72;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #EFEAF2;
+      color: var(--ink-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
+      overscroll-behavior-y: none;
+    }
+
+    .app-shell {
+      max-width: 520px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background-color: var(--paper-bg);
+      box-shadow: 0 0 40px rgba(31, 36, 33, 0.08);
+      position: relative;
+      padding-bottom: 172px;
+    }
+
+    .doc-content {
+      font-size: var(--doc-font-size);
+      line-height: var(--doc-line-height);
+      letter-spacing: 0.015em;
+      word-break: break-word;
+    }
+
+    /* Paragraph block styling */
+    .para-block {
+      position: relative;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin: 4px -12px;
+      transition: background-color 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+      border-left: 3px solid transparent;
+    }
+
+    .mode-read .para-block {
+      cursor: pointer;
+    }
+
+    .mode-read .para-block:active {
+      background-color: rgba(106, 15, 143, 0.07);
+    }
+
+    .para-block.is-speaking {
+      background-color: var(--accent-teal-soft);
+      border-left-color: var(--accent-teal);
+    }
+
+    .para-block.is-flash {
+      animation: flashHighlight 1.4s ease;
+    }
+
+    @keyframes flashHighlight {
+      0% { background-color: #E9D5FF; }
+      100% { background-color: transparent; }
+    }
+
+    /* Sentence span styling */
+    .sentence-span {
+      border-radius: 4px;
+      transition: background-color 0.18s ease, color 0.18s ease;
+      padding: 1px 0;
+    }
+
+    .mode-annotate .sentence-span {
+      cursor: pointer;
+    }
+
+    .mode-annotate .sentence-span:hover {
+      background-color: rgba(168, 85, 247, 0.16);
+    }
+
+    .mode-annotate .sentence-span:active {
+      background-color: rgba(168, 85, 247, 0.3);
+    }
+
+    .sentence-span.has-note {
+      background-color: var(--accent-amber-bg);
+      border-bottom: 2px solid var(--accent-amber-border);
+      padding: 1px 2px;
+      cursor: pointer;
+    }
+
+    .note-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      vertical-align: middle;
+      font-size: 11px;
+      line-height: 1;
+      font-weight: 600;
+      color: #581C87;
+      background-color: #E9D5FF;
+      border: 1px solid #A855F7;
+      border-radius: 999px;
+      padding: 2px 6px;
+      margin-left: 3px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Recording pulse animation */
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.7; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+
+    .recording-ring {
+      position: relative;
+    }
+
+    .recording-ring::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background-color: #9333EA;
+      animation: pulseRing 1.3s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+      z-index: -1;
+    }
+
+    /* Wave bars */
+    .wave-bar {
+      width: 3px;
+      background-color: #9333EA;
+      border-radius: 99px;
+      animation: waveBounce 0.9s ease-in-out infinite;
+    }
+
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.2s; }
+
+    @keyframes waveBounce {
+      0%, 100% { height: 6px; }
+      50% { height: 22px; }
+    }
+
+    /* Bottom sheet transition */
+    .sheet-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet-panel {
+      transform: translateY(100%);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sheet-backdrop.open .sheet-panel {
+      transform: translateY(0);
+    }
+
+    /* Custom range slider (Senior-friendly large track & thumb) */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 999px;
+      background: #DFCEE9;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent-teal);
+      border: 3.5px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(106, 15, 143, 0.35);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent-teal);
+      border: 3.5px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(106, 15, 143, 0.35);
+      cursor: pointer;
+    }
+
+    /* Hide scrollbar for clean mobile look */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell mode-read">
+    <!-- Sticky Top Header (Senior-Friendly Compact 2-Row Layout) -->
+    <header class="sticky top-0 z-30 bg-[#FCF9FE]/95 backdrop-blur-md border-b border-[#E7DCEE] px-3.5 py-2.5 space-y-2">
+      <!-- Row 1: Mode Switcher + Notes Button -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex-1 bg-[#EFE7F4] p-1 rounded-2xl grid grid-cols-2 gap-1" role="tablist" aria-label="交互模式">
+          <button id="tab-read-mode" type="button" role="tab" aria-selected="true"
+            class="h-11 rounded-xl text-[15px] font-bold flex items-center justify-center gap-1.5 transition bg-white text-[#6A0F8F] shadow-sm">
+            <i data-lucide="volume-2" class="w-4 h-4 shrink-0"></i>
+            <span>点段朗读</span>
+          </button>
+          <button id="tab-annotate-mode" type="button" role="tab" aria-selected="false"
+            class="h-11 rounded-xl text-[15px] font-bold flex items-center justify-center gap-1.5 transition text-[#5D5066]">
+            <i data-lucide="highlighter" class="w-4 h-4 shrink-0"></i>
+            <span>划句批注</span>
+          </button>
+        </div>
+
+        <button id="btn-notes-drawer" type="button"
+          class="h-12 px-3 rounded-2xl bg-white border border-[#D8C5E4] text-[#231929] text-[15px] font-bold flex items-center gap-1.5 active:scale-95 transition shrink-0 shadow-xs"
+          aria-label="查看修改意见列表">
+          <i data-lucide="message-square-text" class="w-4 h-4 text-[#6A0F8F] shrink-0"></i>
+          <span>批注</span>
+          <span id="notes-count-pill" class="min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#F3E0FA] text-[#6A0F8F] text-xs font-extrabold flex items-center justify-center">0</span>
+        </button>
+      </div>
+
+      <!-- Row 2: Prominent Single-Line Senior-Friendly Font Size Control -->
+      <div id="font-panel" class="flex items-center gap-2 px-3 py-2 rounded-2xl bg-white border border-[#6A0F8F]/30 shadow-xs">
+        <span class="text-[15px] font-extrabold text-[#6A0F8F] shrink-0">字号</span>
+        <button id="btn-font-dec" type="button" aria-label="缩小字号"
+          class="h-10 px-3 rounded-xl bg-[#F5EFF9] border border-[#D8C5E4] text-[#231929] font-extrabold text-[15px] flex items-center justify-center active:scale-95 transition shrink-0">A-</button>
+        <input id="font-slider" type="range" min="16" max="36" step="1" value="25" class="flex-1 min-w-0" aria-label="字体大小滑块" />
+        <button id="btn-font-inc" type="button" aria-label="放大字号"
+          class="h-10 px-3 rounded-xl bg-[#6A0F8F] text-white font-extrabold text-[15px] flex items-center justify-center active:scale-95 transition shrink-0 shadow-xs">A+</button>
+        <span id="font-size-label" class="w-11 text-right text-[15px] font-extrabold text-[#6A0F8F] tabular-nums shrink-0">25px</span>
+      </div>
+    </header>
+
+    <!-- Main Document Body -->
+    <main id="doc-container" class="px-5 pt-3.5 pb-6">
+      <!-- Document Title Block -->
+      <div class="mb-3 pb-2.5 border-b border-[#E7DCEE]">
+        <h2 id="doc-main-title" class="text-[22px] font-bold text-[#231929] leading-snug tracking-tight">康岫岩老师情况介绍</h2>
+      </div>
+
+      <!-- Rendered Paragraphs -->
+      <article id="article-body" class="doc-content space-y-2"></article>
+    </main>
+
+    <!-- Floating Selection Popover (for drag-selecting custom text) -->
+    <div id="selection-toolbar" class="hidden fixed z-40 left-1/2 -translate-x-1/2 bottom-28 bg-[#231929] text-white px-3.5 py-2 rounded-full shadow-xl flex items-center gap-2.5">
+      <button id="btn-annotate-selection" type="button" class="flex items-center gap-1.5 text-xs font-semibold text-[#E9D5FF] active:opacity-80">
+        <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+        <span>划出并语音备注</span>
+      </button>
+      <span class="w-px h-3.5 bg-white/25"></span>
+      <button id="btn-dismiss-selection" type="button" class="text-xs text-white/70 active:opacity-80">取消</button>
+    </div>
+
+    <!-- Bottom Floating TTS Player Bar (Senior-Friendly Large Controls) -->
+    <div id="tts-bar" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[520px] z-30 px-3 pb-3 pt-1 pointer-events-none">
+      <div class="pointer-events-auto bg-[#4A0A66] text-white rounded-3xl shadow-2xl px-4 py-3.5 border border-purple-300/25">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="tts-status-dot" class="w-2.5 h-2.5 rounded-full bg-purple-300 shrink-0"></span>
+            <p id="tts-current-label" class="text-sm font-medium text-purple-50 truncate">点击任意段落开始朗读</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="tts-progress-text" class="text-xs text-purple-200 font-semibold tabular-nums">0 / 36 段</span>
+            <button id="btn-tts-rate" type="button"
+              class="h-8 px-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold text-white active:scale-95 transition">
+              语速 1.0x
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-4 gap-2">
+          <button id="btn-tts-prev" type="button" aria-label="上一段"
+            class="h-13 py-2.5 rounded-2xl bg-white/15 hover:bg-white/20 active:scale-95 flex flex-col items-center justify-center gap-0.5 transition">
+            <i data-lucide="skip-back" class="w-5 h-5"></i>
+            <span class="text-xs font-semibold leading-none">上一段</span>
+          </button>
+          <button id="btn-tts-toggle" type="button" aria-label="播放或暂停"
+            class="h-13 py-2.5 rounded-2xl bg-white hover:bg-purple-50 active:scale-95 text-[#6A0F8F] font-extrabold flex flex-col items-center justify-center gap-0.5 transition shadow-md">
+            <i id="tts-play-icon" data-lucide="play" class="w-5 h-5 fill-current"></i>
+            <span class="text-xs font-extrabold leading-none">朗读</span>
+          </button>
+          <button id="btn-tts-next" type="button" aria-label="下一段"
+            class="h-13 py-2.5 rounded-2xl bg-white/15 hover:bg-white/20 active:scale-95 flex flex-col items-center justify-center gap-0.5 transition">
+            <i data-lucide="skip-forward" class="w-5 h-5"></i>
+            <span class="text-xs font-semibold leading-none">下一段</span>
+          </button>
+          <button id="btn-tts-stop" type="button" aria-label="停止朗读"
+            class="h-13 py-2.5 rounded-2xl bg-white/15 hover:bg-white/20 active:scale-95 flex flex-col items-center justify-center gap-0.5 transition">
+            <i data-lucide="square" class="w-5 h-5 fill-current"></i>
+            <span class="text-xs font-semibold leading-none">停止</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Voice Annotation Bottom Sheet Modal -->
+    <div id="annotation-sheet" class="sheet-backdrop fixed inset-0 z-[80] bg-black/50 flex items-end justify-center">
+      <div class="sheet-panel w-full max-w-[520px] bg-[#FCF9FE] rounded-t-3xl max-h-[86vh] min-h-[340px] flex flex-col overflow-hidden shadow-2xl">
+        <!-- Sheet Handle & Header -->
+        <div class="px-5 pt-3 pb-3 border-b border-[#E7DCEE] bg-white">
+          <div class="w-10 h-1 rounded-full bg-[#D5C4E0] mx-auto mb-3"></div>
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-[#F3E0FA] text-[#8B2FC9] flex items-center justify-center">
+                <i data-lucide="mic" class="w-4 h-4"></i>
+              </span>
+              <h3 class="text-[15px] font-bold text-[#231929]">句子修改语音备注</h3>
+            </div>
+            <button id="btn-close-sheet" type="button" class="w-8 h-8 rounded-full bg-[#F5EFF9] text-[#5D5066] flex items-center justify-center active:scale-95">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sheet Content -->
+        <div class="p-5 overflow-y-auto space-y-4">
+          <!-- Quoted Sentence -->
+          <div>
+            <p class="text-[11px] font-semibold text-[#72647D] uppercase tracking-wider mb-1.5">已划出的原句</p>
+            <div id="sheet-quote-text" class="p-3.5 rounded-2xl bg-[#F3E0FA]/75 border border-[#A855F7]/40 text-[15px] leading-relaxed text-[#231929]"></div>
+          </div>
+
+          <!-- Voice Recorder Card -->
+          <div class="p-4 rounded-2xl bg-white border border-[#E7DCEE] shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold text-[#231929]">语音说明修改意见</span>
+              <span id="rec-timer" class="text-xs font-mono font-semibold text-[#72647D]">00:00</span>
+            </div>
+
+            <!-- Record Button Area -->
+            <div class="flex flex-col items-center py-2">
+              <button id="btn-record-toggle" type="button"
+                class="w-16 h-16 rounded-full bg-[#9333EA] text-white flex items-center justify-center shadow-lg active:scale-95 transition z-10">
+                <i id="rec-btn-icon" data-lucide="mic" class="w-7 h-7"></i>
+              </button>
+              <p id="rec-status-text" class="mt-2.5 text-xs font-medium text-[#5D5066]">点击麦克风开始录音（支持同步转文字）</p>
+
+              <!-- Live Wave Indicator -->
+              <div id="rec-waves" class="hidden mt-3 flex items-center justify-center gap-1 h-6">
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+              </div>
+            </div>
+
+            <!-- Fallback / Warning Banner -->
+            <div id="rec-warning" class="hidden mt-2 p-2.5 rounded-xl bg-purple-50 border border-purple-200 text-[12px] text-purple-900 leading-relaxed"></div>
+
+            <!-- Recorded Audio Playback Preview -->
+            <div id="audio-preview-box" class="hidden mt-3 pt-3 border-t border-[#EFE7F4]">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-xs font-semibold text-[#6A0F8F] flex items-center gap-1">
+                  <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                  已录制的语音备注
+                </span>
+                <button id="btn-clear-audio" type="button" class="text-[11px] text-[#9333EA] font-medium">删除重录</button>
+              </div>
+              <audio id="audio-preview-player" controls class="w-full h-10"></audio>
+            </div>
+          </div>
+
+          <!-- Text Note / Auto-Transcript -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="sheet-note-input" class="text-xs font-semibold text-[#231929]">修改意见文字记录（语音自动转写 / 可手动补充）</label>
+              <span id="stt-badge" class="hidden text-[11px] text-[#6A0F8F] font-medium">语音识别中...</span>
+            </div>
+            <textarea id="sheet-note-input" rows="3"
+              placeholder="例如：这句话表述可以更精炼一些，建议把时间节点提前..."
+              class="w-full rounded-2xl bg-white border border-[#DFD2E8] p-3 text-sm text-[#231929] focus:outline-none focus:border-[#6A0F8F] focus:ring-2 focus:ring-[#6A0F8F]/15 resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Sheet Footer Actions -->
+        <div class="px-5 py-3.5 bg-white border-t border-[#E7DCEE] flex items-center gap-2.5">
+          <button id="btn-delete-note" type="button"
+            class="hidden h-11 px-4 rounded-xl bg-[#F5E1FB] text-[#7E22CE] text-sm font-semibold active:scale-95 transition">
+            取消划线
+          </button>
+          <button id="btn-save-note" type="button"
+            class="flex-1 h-11 rounded-xl bg-[#6A0F8F] text-white text-sm font-semibold active:scale-95 transition shadow-sm flex items-center justify-center gap-1.5">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>保存修改意见</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- All Notes Summary Drawer -->
+    <div id="notes-drawer" class="sheet-backdrop fixed inset-0 z-[80] bg-black/50 flex items-end justify-center">
+      <div class="sheet-panel w-full max-w-[520px] bg-[#FCF9FE] rounded-t-3xl max-h-[82vh] min-h-[300px] flex flex-col overflow-hidden shadow-2xl">
+        <div class="px-5 pt-3 pb-3 border-b border-[#E7DCEE] bg-white">
+          <div class="w-10 h-1 rounded-full bg-[#D5C4E0] mx-auto mb-3"></div>
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-[15px] font-bold text-[#231929]">修改意见汇总</h3>
+              <p id="drawer-subtitle" class="text-[11px] text-[#72647D]">共 0 处划线批注</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-copy-all" type="button"
+                class="h-8 px-3 rounded-lg bg-[#F4EBF8] text-[#6A0F8F] text-xs font-semibold flex items-center gap-1 active:scale-95 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>复制全部</span>
+              </button>
+              <button id="btn-close-drawer" type="button" class="w-8 h-8 rounded-full bg-[#F5EFF9] text-[#5D5066] flex items-center justify-center active:scale-95">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="notes-list-container" class="p-4 overflow-y-auto space-y-3 flex-1"></div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-36 left-1/2 -translate-x-1/2 z-[90] px-5 py-3 rounded-2xl bg-[#4A0A66] border border-purple-200/40 text-white text-[15px] font-bold shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 max-w-[90vw] text-center"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. Verbatim Document Data (Extracted from 关于康岫岩老师的部分情况介绍1205.docx)
+    // =========================================================================
+    const DOC_BLOCKS = [
+      { id: "p0", type: "heading", text: "一、个人履历" },
+      { id: "p1", type: "para", text: "康岫岩，1967年7月毕业于南开大学数学系，特级教师、天津师范大学兼职教授。自1968年投身基础教育，至今已在一线坚守五十九载。" },
+      { id: "p2", type: "para", text: "1968年至1984年，她先后担任教师、班主任、年级组长、学科组长、教务主任，在教学与管理岗位上积累了扎实的基层经验；" },
+      { id: "p3", type: "para", text: "1984年至1993年，历任天津二十六中学、天津第二中学、天津新华中学副校长；" },
+      { id: "p4", type: "para", text: "1993年至2008年，出任天津市南开中学校长，全面主持工作十五年。" },
+      { id: "p5", type: "para", text: "1993年，中共中央、国务院颁布《中国教育改革和发展纲要》，明确提出“改变政府包揽办学的格局，逐步建立以政府办学为主体、社会各界共同办学的体制”，并对社会团体和公民个人依法办学确立了“积极鼓励、大力支持、正确引导、加强管理” 的方针。为贯彻这一方针，康岫岩于1994年发起成立天津市南开翔宇学校（初名天津市南英学校，1999年更改为现名），并自1994年至2025年担任理事长三十一年。在此期间，她为学校确立了“全面贯彻党的教育方针，坚持公益办学、依法办学、专家办学、教师兴学”的办学发展原则。" },
+      { id: "p6", type: "lead", text: "此后，康岫岩又相继创办多所教育实体：" },
+      { id: "p7", type: "bullet", text: "2011年，创办天津市南开区翔宇阳光幼儿园（系公益性、普惠性示范级民办幼儿园）；" },
+      { id: "p8", type: "bullet", text: "2016年，创办天津市翔宇弘德学校（初名天津市翔宇国际学校，2021年更改为现名，系公益性九年一贯制民办学校）；" },
+      { id: "p9", type: "bullet", text: "2019年，创办天津市翔宇力仁学校（系公益性民办学校，集小学、初中、高中于一体）；" },
+      { id: "p10", type: "bullet", text: "2021年，创办天津市静海翔宇阳光幼儿园（系公益性民办幼儿园）。" },
+      { id: "p11", type: "lead", text: "在社会职务方面：" },
+      { id: "p12", type: "bullet", text: "康岫岩曾任第十届、第十一届天津市政协常委，第十二届天津市政协委员；" },
+      { id: "p13", type: "bullet", text: "作为天津市代表，参加中共中央、国务院召开的第三次全国教育工作会议。" },
+      { id: "p14", type: "bullet", text: "被国务院学位委员会和教育部聘为全国教育专业学位研究生教育指导委员会第一届、第二届委员；" },
+
+      { id: "p15", type: "heading", text: "二、教育思想与学术成就" },
+      { id: "p16", type: "para", text: "康岫岩长期致力于从“整体高素养教育”到“生命高素养教育”的理论探索与实践。她提出尊重教育的五大规律：整体性规律、差异性规律、养成性规律、人本性规律和开放性规律。" },
+      { id: "p17", type: "lead", text: "她的主要学术成果与学术活动按时间梳理如下：" },
+      { id: "p18", type: "bullet", text: "1996年，《光明日报》刊载其文章《关注素质教育的差异性》;" },
+      { id: "p19", type: "bullet", text: "2003年，出版专著《优质中学的教与学》（天津教育出版社）;" },
+      { id: "p20", type: "bullet", text: "2005年，出版专著《生命因教育而精彩》（高等教育出版社）;" },
+      { id: "p21", type: "bullet", text: "同年10月29日，天津市委教卫工委、市教委和天津日报报业集团联合举办“康岫岩教育理念与实践研讨会”，教育部基础教育司、教育部师范教育司分别发来贺信;" },
+      { id: "p22", type: "bullet", text: "同年11月1日，《天津日报》刊载其文章《用生命理解教育》;" },
+      { id: "p23", type: "bullet", text: "2006年，出版论文集《整体高素养教育的理论与实践》，这是她负责的国家级课题的论文集，该集系她主持的国家级课题成果，收录了她在研讨会上的主报告及各方评价。" },
+      { id: "p24", type: "bullet", text: "2012年，她主持的“生命高素养教育的理论与实践”获天津市基础教育成果一等奖；" },
+      { id: "p25", type: "bullet", text: "2020年，《中国教育报》刊载其文章《生命高素养教育校本课程的构建》；" },
+      { id: "p26", type: "bullet", text: "2024年8月22日，她在国家教育行政学院作题为《以生命高素养教育的办学实践，全面落实党的教育方针》的专题讲座；" },
+      { id: "p27", type: "bullet", text: "同年12月28日，她在京津冀基础教育论坛作题为《科学育人与时偕行》的报告。" },
+
+      { id: "p28", type: "heading", text: "三、主要荣誉" },
+      { id: "p29", type: "bullet", text: "1995年，获评全国优秀教育工作者（南开中学档案记载）；" },
+      { id: "p30", type: "bullet", text: "1998年，获评天津市劳动模范（天津市总工会档案记载）；" },
+      { id: "p31", type: "bullet", text: "2004年，荣获全国五一劳动奖章（天津市总工会档案记载）；" },
+      { id: "p32", type: "bullet", text: "同年，入选“当代中国教育家”（见2004年9月10日《天津日报》报道）；" },
+      { id: "p33", type: "bullet", text: "2016年，荣获全国教育专业学位研究生教育突出贡献奖（全国教育专业学位研究生教育指导委员会存档）；" },
+      { id: "p34", type: "bullet", text: "2017年，在中国教育学会、中国高等教育学会、中国职业技术教育学会、中国教育电视台、中国教育报刊社、人民教育出版社六家单位联合开展的“当代教育名家”推选活动中，康岫岩入选 “当代教育名家”（九十位教育名家名单见 2017年11月29日《中国教育报》）；" },
+      { id: "p35", type: "bullet", text: "2021年，康岫岩被中国侨联、凤凰卫视联合推选为 “华人教育家”（见凤凰卫视 2021 年 3 月 19 日报道）。" }
+    ];
+
+    // Split a block into sentences while keeping punctuation attached
+    function splitIntoSentences(text) {
+      const parts = text.match(/[^。！？；;]+[。！？；;]?/g);
+      return parts ? parts.map(s => s.trim()).filter(Boolean) : [text];
+    }
+
+    // Build flat sentence index map
+    const PROCESSED_BLOCKS = DOC_BLOCKS.map((block, bIdx) => {
+      const sentences = splitIntoSentences(block.text).map((sText, sIdx) => ({
+        sid: `${block.id}_s${sIdx}`,
+        blockId: block.id,
+        blockIndex: bIdx,
+        text: sText
+      }));
+      return { ...block, index: bIdx, sentences };
+    });
+
+    // =========================================================================
+    // 2. App State
+    // =========================================================================
+    const STORAGE_KEY = "kang_xiuyan_reader_v2";
+    const SPEECH_RATES = [0.8, 1.0, 1.2, 1.5];
+
+    const state = {
+      mode: "read", // "read" | "annotate"
+      fontSize: 25,
+      speechRateIdx: 1,
+      speakingIndex: -1,
+      isPlaying: false,
+      isPaused: false,
+      // notes keyed by sid (or custom key): { id, blockId, blockIndex, quote, noteText, audioDataUrl, audioDuration, updatedAt }
+      notes: {},
+      activeEditTarget: null, // { id, blockId, blockIndex, quote }
+      pendingSelection: null  // { blockId, blockIndex, quote }
+    };
+
+    // Audio / Speech Recording runtime variables
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recordingStream = null;
+    let isRecording = false;
+    let recordTimerInterval = null;
+    let recordSeconds = 0;
+    let draftAudioDataUrl = null;
+    let draftAudioDuration = 0;
+    let speechRecognition = null;
+    let toastTimeout = null;
+    let ttsSessionId = 0;
+
+    // =========================================================================
+    // 3. Persistence Helpers (Safe localStorage)
+    // =========================================================================
+    function loadState() {
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          // Migrate existing notes from v1 while keeping new 25px default font size
+          const oldRaw = localStorage.getItem("kang_xiuyan_reader_v1");
+          if (oldRaw) {
+            const oldSaved = JSON.parse(oldRaw);
+            if (oldSaved && oldSaved.notes && typeof oldSaved.notes === "object") {
+              state.notes = oldSaved.notes;
+            }
+          }
+          return;
+        }
+        const saved = JSON.parse(raw);
+        if (typeof saved.fontSize === "number" && saved.fontSize >= 16 && saved.fontSize <= 36) {
+          state.fontSize = saved.fontSize;
+        }
+        if (typeof saved.speechRateIdx === "number" && saved.speechRateIdx >= 0 && saved.speechRateIdx < SPEECH_RATES.length) {
+          state.speechRateIdx = saved.speechRateIdx;
+        }
+        if (saved.notes && typeof saved.notes === "object") {
+          state.notes = saved.notes;
+        }
+      } catch (e) {
+        // Ignore storage errors in sandboxed iframes
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          fontSize: state.fontSize,
+          speechRateIdx: state.speechRateIdx,
+          notes: state.notes
+        }));
+      } catch (e) {
+        // Fallback: save without large audio blobs if quota exceeded
+        try {
+          const lightNotes = {};
+          for (const [k, v] of Object.entries(state.notes)) {
+            lightNotes[k] = { ...v, audioDataUrl: null };
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            fontSize: state.fontSize,
+            speechRateIdx: state.speechRateIdx,
+            notes: lightNotes
+          }));
+        } catch (err) {
+          // Ignore
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4. UI Helpers & Rendering
+    // =========================================================================
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("opacity-0");
+      el.classList.add("opacity-100");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.classList.remove("opacity-100");
+        el.classList.add("opacity-0");
+      }, 2400);
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function applyFontSize(size) {
+      state.fontSize = Math.min(36, Math.max(16, size));
+      const lineHeight = state.fontSize >= 26 ? 1.68 : (state.fontSize >= 20 ? 1.78 : 1.88);
+      document.documentElement.style.setProperty("--doc-font-size", `${state.fontSize}px`);
+      document.documentElement.style.setProperty("--doc-line-height", String(lineHeight));
+
+      const titleEl = document.getElementById("doc-main-title");
+      if (titleEl) {
+        titleEl.style.fontSize = `${Math.round(state.fontSize * 1.28)}px`;
+      }
+
+      document.getElementById("font-size-label").textContent = `${state.fontSize}px`;
+      document.getElementById("font-slider").value = state.fontSize;
+
+      document.querySelectorAll(".font-preset-btn").forEach(btn => {
+        const preset = Number(btn.dataset.presetSize);
+        if (preset === state.fontSize) {
+          btn.className = "font-preset-btn py-1.5 rounded-xl text-xs font-semibold bg-[#6A0F8F] text-white shadow-xs transition";
+        } else {
+          btn.className = "font-preset-btn py-1.5 rounded-xl text-xs font-semibold bg-[#F5EFF9] text-[#5D5066] transition";
+        }
+      });
+
+      saveState();
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      const appEl = document.getElementById("app");
+      const tabRead = document.getElementById("tab-read-mode");
+      const tabAnnotate = document.getElementById("tab-annotate-mode");
+
+      if (mode === "read") {
+        appEl.classList.remove("mode-annotate");
+        appEl.classList.add("mode-read");
+        tabRead.className = "h-11 rounded-xl text-[15px] font-bold flex items-center justify-center gap-1.5 transition bg-white text-[#6A0F8F] shadow-sm";
+        tabRead.setAttribute("aria-selected", "true");
+        tabAnnotate.className = "h-11 rounded-xl text-[15px] font-bold flex items-center justify-center gap-1.5 transition text-[#5D5066]";
+        tabAnnotate.setAttribute("aria-selected", "false");
+        showToast("已切换：点击任意段落开始朗读");
+      } else {
+        appEl.classList.remove("mode-read");
+        appEl.classList.add("mode-annotate");
+        tabAnnotate.className = "h-11 rounded-xl text-[15px] font-bold flex items-center justify-center gap-1.5 transition bg-white text-[#6A0F8F] shadow-sm";
+        tabAnnotate.setAttribute("aria-selected", "true");
+        tabRead.className = "h-11 rounded-xl text-[15px] font-bold flex items-center justify-center gap-1.5 transition text-[#5D5066]";
+        tabRead.setAttribute("aria-selected", "false");
+        showToast("已切换：点击不满意的句子进行语音批注");
+      }
+      renderDocument();
+    }
+
+    function getOrderedNotes() {
+      return Object.values(state.notes).sort((a, b) => {
+        if (a.blockIndex !== b.blockIndex) return a.blockIndex - b.blockIndex;
+        return (a.updatedAt || 0) - (b.updatedAt || 0);
+      });
+    }
+
+    function updateNotesCountUI() {
+      const list = getOrderedNotes();
+      document.getElementById("notes-count-pill").textContent = list.length;
+      document.getElementById("drawer-subtitle").textContent = `共 ${list.length} 处划线批注`;
+    }
+
+    function renderDocument() {
+      const container = document.getElementById("article-body");
+      container.innerHTML = "";
+
+      const orderedNotes = getOrderedNotes();
+      const noteNumberMap = {};
+      orderedNotes.forEach((n, idx) => {
+        noteNumberMap[n.id] = idx + 1;
+      });
+
+      PROCESSED_BLOCKS.forEach((block) => {
+        const wrapper = document.createElement("div");
+        wrapper.id = `block-${block.id}`;
+        wrapper.dataset.blockIndex = block.index;
+        wrapper.dataset.blockId = block.id;
+
+        let extraClass = "para-block";
+        if (block.type === "heading") {
+          extraClass += (block.index === 0 ? " mt-1 mb-1" : " mt-5 mb-1") + " font-bold text-[#6A0F8F]";
+        } else if (block.type === "lead") {
+          extraClass += " mt-3 font-medium text-[#231929]";
+        } else if (block.type === "bullet") {
+          extraClass += " pl-7 relative";
+        } else {
+          extraClass += " indent-[2em]";
+        }
+
+        if (state.speakingIndex === block.index) {
+          extraClass += " is-speaking";
+        }
+        wrapper.className = extraClass;
+
+        // Heading custom size scaling
+        if (block.type === "heading") {
+          wrapper.style.fontSize = "1.12em";
+        }
+
+        // Bullet square marker
+        if (block.type === "bullet") {
+          const marker = document.createElement("span");
+          marker.className = "absolute left-2.5 top-[0.95em] w-1.5 h-1.5 rounded-[1px] bg-[#6A0F8F]/70";
+          marker.setAttribute("aria-hidden", "true");
+          wrapper.appendChild(marker);
+        }
+
+        // Render sentences inside block
+        block.sentences.forEach((sent) => {
+          const span = document.createElement("span");
+          span.className = "sentence-span";
+          span.dataset.sid = sent.sid;
+          span.dataset.blockId = block.id;
+          span.dataset.blockIndex = block.index;
+          span.textContent = sent.text;
+
+          const existingNote = state.notes[sent.sid];
+          if (existingNote) {
+            span.classList.add("has-note");
+            const badge = document.createElement("span");
+            badge.className = "note-badge";
+            badge.dataset.noteId = existingNote.id;
+            badge.innerHTML = `${existingNote.audioDataUrl ? "🎙" : "✎"} ${noteNumberMap[existingNote.id] || ""}`;
+            span.appendChild(badge);
+          }
+
+          wrapper.appendChild(span);
+        });
+
+        // Show any custom-dragged annotations attached to this block
+        const customNotes = orderedNotes.filter(n => n.blockId === block.id && n.id.startsWith("custom_"));
+        if (customNotes.length > 0) {
+          const customBar = document.createElement("div");
+          customBar.className = "mt-1.5 flex flex-wrap gap-1.5 indent-0";
+          customNotes.forEach(cn => {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.dataset.noteId = cn.id;
+            chip.className = "note-badge !ml-0 !py-1 !px-2 text-[11px] max-w-full truncate";
+            const preview = cn.quote.length > 14 ? cn.quote.slice(0, 14) + "…" : cn.quote;
+            chip.textContent = `${cn.audioDataUrl ? "🎙" : "✎"} ${noteNumberMap[cn.id]}「${preview}」`;
+            customBar.appendChild(chip);
+          });
+          wrapper.appendChild(customBar);
+        }
+
+        container.appendChild(wrapper);
+      });
+
+      updateNotesCountUI();
+      updateTTSBarUI();
+    }
+
+    // =========================================================================
+    // 5. Text-to-Speech (Read Aloud From Any Paragraph)
+    // =========================================================================
+    function getChineseVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      return (
+        voices.find(v => v.lang === "zh-CN" && /Xiaoxiao|Yunxi|Tingting|Mei-Jia|Google|Microsoft/i.test(v.name)) ||
+        voices.find(v => v.lang && v.lang.toLowerCase().startsWith("zh")) ||
+        null
+      );
+    }
+
+    function updateTTSBarUI() {
+      const label = document.getElementById("tts-current-label");
+      const progress = document.getElementById("tts-progress-text");
+      const dot = document.getElementById("tts-status-dot");
+      const rateBtn = document.getElementById("btn-tts-rate");
+      const playBtn = document.getElementById("btn-tts-toggle");
+
+      rateBtn.textContent = `语速 ${SPEECH_RATES[state.speechRateIdx].toFixed(1)}x`;
+
+      const total = PROCESSED_BLOCKS.length;
+      if (state.speakingIndex >= 0 && state.speakingIndex < total) {
+        const blk = PROCESSED_BLOCKS[state.speakingIndex];
+        const preview = blk.text.length > 18 ? blk.text.slice(0, 18) + "…" : blk.text;
+        label.textContent = (state.isPaused ? "已暂停 · " : "朗读中 · ") + preview;
+        progress.textContent = `${state.speakingIndex + 1} / ${total} 段`;
+      } else {
+        label.textContent = "点击任意段落开始朗读";
+        progress.textContent = `0 / ${total} 段`;
+      }
+
+      if (state.isPlaying && !state.isPaused) {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-fuchsia-300 animate-pulse shrink-0";
+        playBtn.innerHTML = '<i data-lucide="pause" class="w-5 h-5 fill-current"></i><span class="text-xs font-extrabold leading-none">暂停</span>';
+      } else {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-purple-300/60 shrink-0";
+        playBtn.innerHTML = '<i data-lucide="play" class="w-5 h-5 fill-current"></i><span class="text-xs font-extrabold leading-none">朗读</span>';
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function speakFromIndex(index) {
+      if (!("speechSynthesis" in window)) {
+        showToast("当前浏览器不支持语音朗读功能");
+        return;
+      }
+      if (index < 0 || index >= PROCESSED_BLOCKS.length) {
+        stopSpeaking();
+        showToast("全文朗读完毕");
+        return;
+      }
+
+      ttsSessionId += 1;
+      const currentSession = ttsSessionId;
+
+      window.speechSynthesis.cancel();
+      state.speakingIndex = index;
+      state.isPlaying = true;
+      state.isPaused = false;
+
+      // Update active paragraph highlight
+      document.querySelectorAll(".para-block.is-speaking").forEach(el => el.classList.remove("is-speaking"));
+      const blockEl = document.getElementById(`block-${PROCESSED_BLOCKS[index].id}`);
+      if (blockEl) {
+        blockEl.classList.add("is-speaking");
+        blockEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      updateTTSBarUI();
+
+      const utter = new SpeechSynthesisUtterance(PROCESSED_BLOCKS[index].text);
+      utter.lang = "zh-CN";
+      utter.rate = SPEECH_RATES[state.speechRateIdx];
+      const voice = getChineseVoice();
+      if (voice) utter.voice = voice;
+
+      utter.onend = () => {
+        if (currentSession !== ttsSessionId) return;
+        if (state.isPlaying && !state.isPaused) {
+          speakFromIndex(index + 1);
+        }
+      };
+
+      utter.onerror = (ev) => {
+        if (currentSession !== ttsSessionId) return;
+        if (ev.error === "interrupted" || ev.error === "canceled") return;
+        state.isPlaying = false;
+        state.isPaused = false;
+        updateTTSBarUI();
+        showToast("朗读中断，请再次点击段落重试");
+      };
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function togglePlayPause() {
+      if (!("speechSynthesis" in window)) {
+        showToast("当前浏览器不支持语音朗读");
+        return;
+      }
+      if (state.isPlaying && !state.isPaused) {
+        window.speechSynthesis.pause();
+        state.isPaused = true;
+        updateTTSBarUI();
+      } else if (state.isPlaying && state.isPaused) {
+        window.speechSynthesis.resume();
+        state.isPaused = false;
+        updateTTSBarUI();
+      } else {
+        const startIdx = state.speakingIndex >= 0 ? state.speakingIndex : 0;
+        speakFromIndex(startIdx);
+      }
+    }
+
+    function stopSpeaking() {
+      ttsSessionId += 1;
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      state.isPlaying = false;
+      state.isPaused = false;
+      state.speakingIndex = -1;
+      document.querySelectorAll(".para-block.is-speaking").forEach(el => el.classList.remove("is-speaking"));
+      updateTTSBarUI();
+    }
+
+    // =========================================================================
+    // 6. Voice Recording + Speech-to-Text + Annotation Sheet
+    // =========================================================================
+    function openAnnotationSheet(target) {
+      // Stop TTS while annotating so mic doesn't pick up playback
+      if (state.isPlaying && !state.isPaused) {
+        window.speechSynthesis.pause();
+        state.isPaused = true;
+        updateTTSBarUI();
+      }
+
+      state.activeEditTarget = target;
+      const existing = state.notes[target.id];
+
+      document.getElementById("sheet-quote-text").textContent = target.quote;
+      document.getElementById("sheet-note-input").value = existing ? (existing.noteText || "") : "";
+      document.getElementById("rec-warning").classList.add("hidden");
+      document.getElementById("rec-waves").classList.add("hidden");
+      document.getElementById("stt-badge").classList.add("hidden");
+      document.getElementById("rec-timer").textContent = existing && existing.audioDuration ? formatTime(existing.audioDuration) : "00:00";
+
+      draftAudioDataUrl = existing ? (existing.audioDataUrl || null) : null;
+      draftAudioDuration = existing ? (existing.audioDuration || 0) : 0;
+      renderAudioPreview();
+
+      const delBtn = document.getElementById("btn-delete-note");
+      if (existing) {
+        delBtn.classList.remove("hidden");
+      } else {
+        delBtn.classList.add("hidden");
+      }
+
+      resetRecordButtonUI();
+      document.getElementById("annotation-sheet").classList.add("open");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeAnnotationSheet() {
+      if (isRecording) {
+        stopRecording();
+      }
+      document.getElementById("annotation-sheet").classList.remove("open");
+      state.activeEditTarget = null;
+    }
+
+    function renderAudioPreview() {
+      const box = document.getElementById("audio-preview-box");
+      const player = document.getElementById("audio-preview-player");
+      if (draftAudioDataUrl) {
+        player.src = draftAudioDataUrl;
+        box.classList.remove("hidden");
+      } else {
+        player.removeAttribute("src");
+        box.classList.add("hidden");
+      }
+    }
+
+    function resetRecordButtonUI() {
+      const btn = document.getElementById("btn-record-toggle");
+      const status = document.getElementById("rec-status-text");
+      const waves = document.getElementById("rec-waves");
+      btn.classList.remove("recording-ring", "bg-[#6A0F8F]");
+      btn.classList.add("bg-[#9333EA]");
+      btn.innerHTML = '<i data-lucide="mic" class="w-7 h-7"></i>';
+      status.textContent = draftAudioDataUrl ? "点击麦克风重新录制语音备注" : "点击麦克风开始录音（支持同步转文字）";
+      waves.classList.add("hidden");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function startRecording() {
+      const warningEl = document.getElementById("rec-warning");
+      warningEl.classList.add("hidden");
+
+      const hasMedia = navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function" && typeof MediaRecorder !== "undefined";
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if (!hasMedia && !SpeechRec) {
+        warningEl.textContent = "当前浏览环境暂不支持网页录音，您可直接使用手机键盘语音输入法在下方填写修改意见。";
+        warningEl.classList.remove("hidden");
+        return;
+      }
+
+      isRecording = true;
+      recordSeconds = 0;
+      recordedChunks = [];
+      document.getElementById("rec-timer").textContent = "00:00";
+
+      const btn = document.getElementById("btn-record-toggle");
+      btn.classList.add("recording-ring", "bg-[#6A0F8F]");
+      btn.innerHTML = '<i data-lucide="square" class="w-6 h-6 fill-current"></i>';
+      document.getElementById("rec-status-text").textContent = "正在录音…点击紫色按钮结束";
+      document.getElementById("rec-waves").classList.remove("hidden");
+      if (window.lucide) lucide.createIcons();
+
+      recordTimerInterval = setInterval(() => {
+        recordSeconds += 1;
+        document.getElementById("rec-timer").textContent = formatTime(recordSeconds);
+      }, 1000);
+
+      // 1. Start MediaRecorder for real audio playback
+      if (hasMedia) {
+        try {
+          recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
+          mediaRecorder = mimeType ? new MediaRecorder(recordingStream, { mimeType }) : new MediaRecorder(recordingStream);
+
+          mediaRecorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+          };
+
+          mediaRecorder.onstop = () => {
+            if (recordedChunks.length > 0) {
+              const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+              const reader = new FileReader();
+              reader.onloadend = () => {
+                draftAudioDataUrl = reader.result;
+                draftAudioDuration = Math.max(1, recordSeconds);
+                renderAudioPreview();
+              };
+              reader.readAsDataURL(blob);
+            }
+            if (recordingStream) {
+              recordingStream.getTracks().forEach(t => t.stop());
+              recordingStream = null;
+            }
+          };
+
+          mediaRecorder.start();
+        } catch (err) {
+          warningEl.textContent = "未能获取麦克风权限（或当前预览窗口限制了录音），请允许麦克风权限或直接在下方输入修改意见。";
+          warningEl.classList.remove("hidden");
+          stopRecording(true);
+          return;
+        }
+      }
+
+      // 2. Start Web Speech Recognition for live Chinese transcript (best effort)
+      if (SpeechRec) {
+        try {
+          speechRecognition = new SpeechRec();
+          speechRecognition.lang = "zh-CN";
+          speechRecognition.continuous = true;
+          speechRecognition.interimResults = true;
+          const noteInput = document.getElementById("sheet-note-input");
+          const baseText = noteInput.value.trim();
+          let finalTranscript = "";
+
+          document.getElementById("stt-badge").classList.remove("hidden");
+
+          speechRecognition.onresult = (event) => {
+            let interim = "";
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const transcript = event.results[i][0].transcript;
+              if (event.results[i].isFinal) {
+                finalTranscript += transcript;
+              } else {
+                interim += transcript;
+              }
+            }
+            const combined = [baseText, finalTranscript + interim].filter(Boolean).join(baseText ? " " : "");
+            noteInput.value = combined;
+          };
+
+          speechRecognition.onerror = () => {
+            document.getElementById("stt-badge").classList.add("hidden");
+          };
+
+          speechRecognition.start();
+        } catch (e) {
+          document.getElementById("stt-badge").classList.add("hidden");
+        }
+      }
+    }
+
+    function stopRecording(silent = false) {
+      isRecording = false;
+      clearInterval(recordTimerInterval);
+      recordTimerInterval = null;
+
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        try { mediaRecorder.stop(); } catch (e) {}
+      }
+      if (speechRecognition) {
+        try { speechRecognition.stop(); } catch (e) {}
+        speechRecognition = null;
+      }
+      document.getElementById("stt-badge").classList.add("hidden");
+      resetRecordButtonUI();
+      if (!silent) {
+        showToast("录音已保存，可点击试听或继续编辑");
+      }
+    }
+
+    function saveCurrentAnnotation() {
+      if (!state.activeEditTarget) return;
+      if (isRecording) stopRecording(true);
+
+      const noteText = document.getElementById("sheet-note-input").value.trim();
+      if (!noteText && !draftAudioDataUrl) {
+        showToast("请先录制语音或填写修改意见");
+        return;
+      }
+
+      const target = state.activeEditTarget;
+      state.notes[target.id] = {
+        id: target.id,
+        blockId: target.blockId,
+        blockIndex: target.blockIndex,
+        quote: target.quote,
+        noteText,
+        audioDataUrl: draftAudioDataUrl,
+        audioDuration: draftAudioDuration,
+        updatedAt: Date.now()
+      };
+
+      saveState();
+      renderDocument();
+      closeAnnotationSheet();
+      showToast("已保存该句的修改意见");
+    }
+
+    function deleteCurrentAnnotation() {
+      if (!state.activeEditTarget) return;
+      delete state.notes[state.activeEditTarget.id];
+      saveState();
+      renderDocument();
+      closeAnnotationSheet();
+      showToast("已取消该句划线与批注");
+    }
+
+    // =========================================================================
+    // 7. All Notes Drawer & Copy Summary
+    // =========================================================================
+    function openNotesDrawer() {
+      renderNotesDrawerList();
+      document.getElementById("notes-drawer").classList.add("open");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeNotesDrawer() {
+      document.getElementById("notes-drawer").classList.remove("open");
+    }
+
+    function renderNotesDrawerList() {
+      const container = document.getElementById("notes-list-container");
+      const list = getOrderedNotes();
+      updateNotesCountUI();
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="py-12 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-[#F3E0FA] text-[#8B2FC9] flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="highlighter" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-[#231929]">还没有修改批注</p>
+            <p class="text-xs text-[#72647D] mt-1 px-6">切换到「划句批注」模式，点击任意不满意的句子即可划出并录音备注。</p>
+          </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = "";
+      list.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "p-4 rounded-2xl bg-white border border-[#E7DCEE] shadow-xs space-y-2.5";
+
+        const header = document.createElement("div");
+        header.className = "flex items-center justify-between";
+        header.innerHTML = `
+          <span class="inline-flex items-center gap-1 text-xs font-bold text-[#6A0F8F] bg-[#F3E0FA] px-2 py-0.5 rounded-full">
+            第 ${idx + 1} 处修改
+          </span>
+          <div class="flex items-center gap-2">
+            <button type="button" data-action="jump" data-note-id="${item.id}" class="text-xs text-[#6A0F8F] font-semibold">定位原文</button>
+            <button type="button" data-action="edit" data-note-id="${item.id}" class="text-xs text-[#5D5066] font-medium">编辑</button>
+          </div>
+        `;
+        card.appendChild(header);
+
+        const quote = document.createElement("p");
+        quote.className = "text-[13px] text-[#5D5066] bg-[#FCF9FE] border-l-2 border-[#A855F7] pl-2.5 py-1.5 rounded-r-lg leading-relaxed";
+        quote.textContent = item.quote;
+        card.appendChild(quote);
+
+        if (item.audioDataUrl) {
+          const audioWrap = document.createElement("div");
+          audioWrap.className = "pt-0.5";
+          const audioEl = document.createElement("audio");
+          audioEl.controls = true;
+          audioEl.src = item.audioDataUrl;
+          audioEl.className = "w-full h-9";
+          audioWrap.appendChild(audioEl);
+          card.appendChild(audioWrap);
+        }
+
+        if (item.noteText) {
+          const noteP = document.createElement("p");
+          noteP.className = "text-sm text-[#231929] leading-relaxed";
+          noteP.textContent = `修改意见：${item.noteText}`;
+          card.appendChild(noteP);
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    function copyAllNotes() {
+      const list = getOrderedNotes();
+      if (list.length === 0) {
+        showToast("暂无修改意见可复制");
+        return;
+      }
+
+      const lines = ["《康岫岩老师情况介绍》修改意见汇总：", ""];
+      list.forEach((item, idx) => {
+        lines.push(`${idx + 1}. 原句：${item.quote}`);
+        const opinion = item.noteText ? item.noteText : (item.audioDataUrl ? "（已附语音备注）" : "");
+        lines.push(`   意见：${opinion}`);
+        lines.push("");
+      });
+      const text = lines.join("\n");
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast("已复制全部修改意见");
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("已复制全部修改意见");
+      } catch (e) {
+        showToast("复制失败，请手动长按复制");
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 8. Event Listeners
+    // =========================================================================
+    function bindEvents() {
+      // Font controls
+      document.getElementById("btn-font-dec").addEventListener("click", () => applyFontSize(state.fontSize - 1));
+      document.getElementById("btn-font-inc").addEventListener("click", () => applyFontSize(state.fontSize + 1));
+      document.getElementById("font-slider").addEventListener("input", (e) => applyFontSize(Number(e.target.value)));
+      document.querySelectorAll(".font-preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => applyFontSize(Number(btn.dataset.presetSize)));
+      });
+
+      // Mode tabs
+      document.getElementById("tab-read-mode").addEventListener("click", () => setMode("read"));
+      document.getElementById("tab-annotate-mode").addEventListener("click", () => setMode("annotate"));
+
+      // Document click delegation
+      document.getElementById("article-body").addEventListener("click", (e) => {
+        // Ignore if user just finished dragging a text selection
+        const sel = window.getSelection();
+        if (sel && sel.toString().trim().length >= 2) return;
+
+        // Clicking an existing note badge always opens its editor
+        const badge = e.target.closest(".note-badge");
+        if (badge && badge.dataset.noteId && state.notes[badge.dataset.noteId]) {
+          e.stopPropagation();
+          openAnnotationSheet(state.notes[badge.dataset.noteId]);
+          return;
+        }
+
+        // In annotate mode: clicking any sentence opens voice annotation sheet
+        if (state.mode === "annotate") {
+          const sentSpan = e.target.closest(".sentence-span");
+          if (sentSpan) {
+            const sid = sentSpan.dataset.sid;
+            const blockIndex = Number(sentSpan.dataset.blockIndex);
+            const blockId = sentSpan.dataset.blockId;
+            const sentObj = PROCESSED_BLOCKS[blockIndex].sentences.find(s => s.sid === sid);
+            if (sentObj) {
+              openAnnotationSheet({
+                id: sid,
+                blockId,
+                blockIndex,
+                quote: sentObj.text
+              });
+            }
+          }
+          return;
+        }
+
+        // In read mode: clicking any paragraph starts TTS from that paragraph
+        const paraBlock = e.target.closest(".para-block");
+        if (paraBlock) {
+          const idx = Number(paraBlock.dataset.blockIndex);
+          speakFromIndex(idx);
+        }
+      });
+
+      // Support custom text drag-selection in both modes
+      document.addEventListener("selectionchange", () => {
+        const toolbar = document.getElementById("selection-toolbar");
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed) {
+          toolbar.classList.add("hidden");
+          state.pendingSelection = null;
+          return;
+        }
+        const text = sel.toString().trim();
+        if (text.length < 2) {
+          toolbar.classList.add("hidden");
+          state.pendingSelection = null;
+          return;
+        }
+        const anchorNode = sel.anchorNode;
+        const parentEl = anchorNode && anchorNode.nodeType === 3 ? anchorNode.parentElement : anchorNode;
+        const paraBlock = parentEl && parentEl.closest ? parentEl.closest(".para-block") : null;
+        if (!paraBlock) {
+          toolbar.classList.add("hidden");
+          state.pendingSelection = null;
+          return;
+        }
+        state.pendingSelection = {
+          id: `custom_${Date.now()}`,
+          blockId: paraBlock.dataset.blockId,
+          blockIndex: Number(paraBlock.dataset.blockIndex),
+          quote: text
+        };
+        toolbar.classList.remove("hidden");
+        if (window.lucide) lucide.createIcons();
+      });
+
+      document.getElementById("btn-annotate-selection").addEventListener("click", () => {
+        if (!state.pendingSelection) return;
+        const target = { ...state.pendingSelection };
+        window.getSelection().removeAllRanges();
+        document.getElementById("selection-toolbar").classList.add("hidden");
+        openAnnotationSheet(target);
+      });
+
+      document.getElementById("btn-dismiss-selection").addEventListener("click", () => {
+        window.getSelection().removeAllRanges();
+        document.getElementById("selection-toolbar").classList.add("hidden");
+      });
+
+      // TTS controls
+      document.getElementById("btn-tts-toggle").addEventListener("click", togglePlayPause);
+      document.getElementById("btn-tts-prev").addEventListener("click", () => {
+        const target = state.speakingIndex > 0 ? state.speakingIndex - 1 : 0;
+        speakFromIndex(target);
+      });
+      document.getElementById("btn-tts-next").addEventListener("click", () => {
+        const target = state.speakingIndex >= 0 ? Math.min(PROCESSED_BLOCKS.length - 1, state.speakingIndex + 1) : 0;
+        speakFromIndex(target);
+      });
+      document.getElementById("btn-tts-stop").addEventListener("click", stopSpeaking);
+      document.getElementById("btn-tts-rate").addEventListener("click", () => {
+        state.speechRateIdx = (state.speechRateIdx + 1) % SPEECH_RATES.length;
+        saveState();
+        updateTTSBarUI();
+        if (state.isPlaying && !state.isPaused && state.speakingIndex >= 0) {
+          speakFromIndex(state.speakingIndex);
+        } else {
+          showToast(`朗读语速已切换为 ${SPEECH_RATES[state.speechRateIdx].toFixed(1)}x`);
+        }
+      });
+
+      // Annotation sheet controls
+      document.getElementById("btn-close-sheet").addEventListener("click", closeAnnotationSheet);
+      document.getElementById("annotation-sheet").addEventListener("click", (e) => {
+        if (e.target.id === "annotation-sheet") closeAnnotationSheet();
+      });
+      document.getElementById("btn-record-toggle").addEventListener("click", () => {
+        if (isRecording) stopRecording();
+        else startRecording();
+      });
+      document.getElementById("btn-clear-audio").addEventListener("click", () => {
+        draftAudioDataUrl = null;
+        draftAudioDuration = 0;
+        document.getElementById("rec-timer").textContent = "00:00";
+        renderAudioPreview();
+        resetRecordButtonUI();
+      });
+      document.getElementById("btn-save-note").addEventListener("click", saveCurrentAnnotation);
+      document.getElementById("btn-delete-note").addEventListener("click", deleteCurrentAnnotation);
+
+      // Notes drawer controls
+      document.getElementById("btn-notes-drawer").addEventListener("click", openNotesDrawer);
+      document.getElementById("btn-close-drawer").addEventListener("click", closeNotesDrawer);
+      document.getElementById("notes-drawer").addEventListener("click", (e) => {
+        if (e.target.id === "notes-drawer") closeNotesDrawer();
+      });
+      document.getElementById("btn-copy-all").addEventListener("click", copyAllNotes);
+
+      document.getElementById("notes-list-container").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const note = state.notes[btn.dataset.noteId];
+        if (!note) return;
+
+        if (btn.dataset.action === "jump") {
+          closeNotesDrawer();
+          const el = document.getElementById(`block-${note.blockId}`);
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+            el.classList.remove("is-flash");
+            void el.offsetWidth;
+            el.classList.add("is-flash");
+          }
+        } else if (btn.dataset.action === "edit") {
+          closeNotesDrawer();
+          openAnnotationSheet(note);
+        }
+      });
+
+      // Preload voices on browsers that load asynchronously
+      if ("speechSynthesis" in window && typeof window.speechSynthesis.onvoiceschanged !== "undefined") {
+        window.speechSynthesis.onvoiceschanged = () => {};
+      }
+    }
+
+    // =========================================================================
+    // 9. Init
+    // =========================================================================
+    loadState();
+    applyFontSize(state.fontSize);
+    renderDocument();
+    bindEvents();
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
