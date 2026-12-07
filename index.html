@@ -1619,11 +1619,11 @@
     }
 
     // 预录女声（正文段落），key 为正文段落 id；没有录音的段落自动回退到系统语音
-    const NARRATION_CLIPS = {"p0":"audio/p0.mp3","p1":"audio/p1.mp3","p2":"audio/p2.mp3","p3":"audio/p3.mp3","p4":"audio/p4.mp3","p6":"audio/p6.mp3","p7":"audio/p7.mp3","p8":"audio/p8.mp3","p9":"audio/p9.mp3","p10":"audio/p10.mp3","p11":"audio/p11.mp3","p12":"audio/p12.mp3","p13":"audio/p13.mp3","p15":"audio/p15.mp3","p16":"audio/p16.mp3","p17":"audio/p17.mp3","p18":"audio/p18.mp3","p19":"audio/p19.mp3","p20":"audio/p20.mp3","p21":"audio/p21.mp3","p22":"audio/p22.mp3","p23":"audio/p23.mp3","p24":"audio/p24.mp3","p25":"audio/p25.mp3","p26":"audio/p26.mp3","p27":"audio/p27.mp3","p28":"audio/p28.mp3","p29":"audio/p29.mp3","p30":"audio/p30.mp3","p31":"audio/p31.mp3","p32":"audio/p32.mp3","p33":"audio/p33.mp3","p34":"audio/p34.mp3","p35":"audio/p35.mp3"};
+    const NARRATION_CLIPS = {"p0":"audio/p0.mp3","p1":"audio/p1.mp3","p2":"audio/p2.mp3","p3":"audio/p3.mp3","p4":"audio/p4.mp3","p6":"audio/p6.mp3","p7":"audio/p7.mp3","p8":"audio/p8.mp3","p9":"audio/p9.mp3","p10":"audio/p10.mp3","p11":"audio/p11.mp3","p12":"audio/p12.mp3","p15":"audio/p15.mp3","p16":"audio/p16.mp3","p17":"audio/p17.mp3","p18":"audio/p18.mp3","p19":"audio/p19.mp3","p20":"audio/p20.mp3","p21":"audio/p21.mp3","p22":"audio/p22.mp3","p23":"audio/p23.mp3","p24":"audio/p24.mp3","p25":"audio/p25.mp3","p26":"audio/p26.mp3","p27":"audio/p27.mp3","p28":"audio/p28.mp3","p29":"audio/p29.mp3","p30":"audio/p30.mp3","p31":"audio/p31.mp3","p32":"audio/p32.mp3","p33":"audio/p33.mp3","p34":"audio/p34.mp3","p35":"audio/p35.mp3","media_1_b0":"audio/media_1_b0_0.mp3","media_1_b1":"audio/media_1_b1_0.mp3","media_1_b2":"audio/media_1_b2_0.mp3","media_1_b3":"audio/media_1_b3_0.mp3","media_1_b4":"audio/media_1_b4_0.mp3","media_1_b5":["audio/media_1_b5_0.mp3","audio/media_1_b5_1.mp3"],"media_2_b0":"audio/media_2_b0_0.mp3","media_2_b10":"audio/media_2_b10_0.mp3","media_2_b11":"audio/media_2_b11_0.mp3","media_2_b12":"audio/media_2_b12_0.mp3","media_2_b13":"audio/media_2_b13_0.mp3","media_2_b14":"audio/media_2_b14_0.mp3","media_2_b15":"audio/media_2_b15_0.mp3","media_2_b16":"audio/media_2_b16_0.mp3","media_2_b17":"audio/media_2_b17_0.mp3","media_2_b18":"audio/media_2_b18_0.mp3","media_2_b19":"audio/media_2_b19_0.mp3","media_2_b1":"audio/media_2_b1_0.mp3","media_2_b20":["audio/media_2_b20_0.mp3","audio/media_2_b20_1.mp3"],"media_2_b21":"audio/media_2_b21_0.mp3","media_2_b22":"audio/media_2_b22_0.mp3","media_2_b23":["audio/media_2_b23_0.mp3","audio/media_2_b23_1.mp3"],"media_2_b24":["audio/media_2_b24_0.mp3","audio/media_2_b24_1.mp3"],"media_2_b25":"audio/media_2_b25_0.mp3","media_2_b26":"audio/media_2_b26_0.mp3","media_2_b27":"audio/media_2_b27_0.mp3","media_2_b28":"audio/media_2_b28_0.mp3","media_2_b29":"audio/media_2_b29_0.mp3","media_2_b2":"audio/media_2_b2_0.mp3","media_2_b3":"audio/media_2_b3_0.mp3","media_2_b4":"audio/media_2_b4_0.mp3","media_2_b5":"audio/media_2_b5_0.mp3","media_2_b6":"audio/media_2_b6_0.mp3","media_2_b7":"audio/media_2_b7_0.mp3","media_2_b8":"audio/media_2_b8_0.mp3","media_2_b9":["audio/media_2_b9_0.mp3","audio/media_2_b9_1.mp3"],"media_3_b0":"audio/media_3_b0_0.mp3","media_3_b10":["audio/media_3_b10_0.mp3","audio/media_3_b10_1.mp3"],"media_3_b11":"audio/media_3_b11_0.mp3","media_3_b12":"audio/media_3_b12_0.mp3","media_3_b13":"audio/media_3_b13_0.mp3","media_3_b14":"audio/media_3_b14_0.mp3","media_3_b15":"audio/media_3_b15_0.mp3","media_3_b16":"audio/media_3_b16_0.mp3","media_3_b17":"audio/media_3_b17_0.mp3","media_3_b18":["audio/media_3_b18_0.mp3","audio/media_3_b18_1.mp3"],"media_3_b19":"audio/media_3_b19_0.mp3","media_3_b1":"audio/media_3_b1_0.mp3","media_3_b20":"audio/media_3_b20_0.mp3","media_3_b21":["audio/media_3_b21_0.mp3","audio/media_3_b21_1.mp3","audio/media_3_b21_2.mp3"],"media_3_b22":["audio/media_3_b22_0.mp3","audio/media_3_b22_1.mp3"],"media_3_b23":"audio/media_3_b23_0.mp3","media_3_b24":"audio/media_3_b24_0.mp3","media_3_b25":"audio/media_3_b25_0.mp3","media_3_b26":"audio/media_3_b26_0.mp3","media_3_b27":"audio/media_3_b27_0.mp3","media_3_b28":"audio/media_3_b28_0.mp3","media_3_b2":"audio/media_3_b2_0.mp3","media_3_b30":"audio/media_3_b30_0.mp3","media_3_b32":"audio/media_3_b32_0.mp3","media_3_b3":"audio/media_3_b3_0.mp3","media_3_b5":"audio/media_3_b5_0.mp3","media_3_b6":["audio/media_3_b6_0.mp3","audio/media_3_b6_1.mp3"],"media_3_b7":"audio/media_3_b7_0.mp3","media_3_b8":"audio/media_3_b8_0.mp3","media_3_b9":"audio/media_3_b9_0.mp3"};
     let narrationAudio = null;
 
     function getClipUrlForBlock(blk) {
-      if (state.mode === "press" || !blk) return null;
+      if (!blk) return null;
       return NARRATION_CLIPS[blk.id] || null;
     }
 
@@ -1638,30 +1638,37 @@
       }
     }
 
-    function playNarrationClip(url, index, currentSession) {
-      const audio = new Audio(url);
-      narrationAudio = audio;
-      audio.playbackRate = SPEECH_RATES[state.speechRateIdx];
-      if ("preservesPitch" in audio) audio.preservesPitch = true;
-
-      audio.onended = () => {
-        if (currentSession !== ttsSessionId || narrationAudio !== audio) return;
-        narrationAudio = null;
-        if (state.isPlaying && !state.isPaused) speakFromIndex(index + 1);
-      };
-      const fallbackToSystem = () => {
+    function playNarrationClip(clip, index, currentSession) {
+      const parts = Array.isArray(clip) ? clip : [clip];
+      let partIdx = 0;
+      const playPart = () => {
         if (currentSession !== ttsSessionId) return;
-        if (narrationAudio === audio) narrationAudio = null;
-        speakWithSystemVoice(index, currentSession);
+        const audio = new Audio(parts[partIdx]);
+        narrationAudio = audio;
+        audio.playbackRate = SPEECH_RATES[state.speechRateIdx];
+        if ("preservesPitch" in audio) audio.preservesPitch = true;
+
+        audio.onended = () => {
+          if (currentSession !== ttsSessionId || narrationAudio !== audio) return;
+          if (partIdx < parts.length - 1) { partIdx += 1; playPart(); return; }
+          narrationAudio = null;
+          if (state.isPlaying && !state.isPaused) speakFromIndex(index + 1);
+        };
+        const fallbackToSystem = () => {
+          if (currentSession !== ttsSessionId) return;
+          if (narrationAudio === audio) narrationAudio = null;
+          speakWithSystemVoice(index, currentSession);
+        };
+        audio.onerror = fallbackToSystem;
+        audio.play().catch(fallbackToSystem);
       };
-      audio.onerror = fallbackToSystem;
-      audio.play().catch(fallbackToSystem);
+      playPart();
     }
 
     function updateVoiceButtonLabel() {
       const btn = document.getElementById("btn-tts-voice");
       if (!btn) return;
-      if (state.mode !== "press" && Object.keys(NARRATION_CLIPS).length > 0) {
+      if (Object.keys(NARRATION_CLIPS).length > 0) {
         btn.textContent = "录音女声";
         return;
       }
