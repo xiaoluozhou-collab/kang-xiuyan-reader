@@ -652,7 +652,7 @@
           <div class="flex items-center justify-between">
             <div>
               <h3 class="text-[18px] font-extrabold text-[#231929]">选择朗读声音（优先女声）</h3>
-              <p class="text-xs text-[#5D5066] mt-0.5">点击即可切换并试听，音色由当前设备系统提供</p>
+              <p class="text-xs text-[#5D5066] mt-0.5">正文使用预录的温柔女声；报纸文章的音色由当前设备系统提供</p>
             </div>
             <button id="btn-close-voice-sheet" type="button" class="w-9 h-9 rounded-full bg-[#F5EFF9] text-[#5D5066] flex items-center justify-center active:scale-95">
               <i data-lucide="x" class="w-5 h-5"></i>
@@ -1618,9 +1618,53 @@
       return list[0];
     }
 
+    // 预录女声（正文段落），key 为正文段落 id；没有录音的段落自动回退到系统语音
+    const NARRATION_CLIPS = {"p0":"audio/p0.mp3","p1":"audio/p1.mp3","p2":"audio/p2.mp3","p3":"audio/p3.mp3","p4":"audio/p4.mp3","p6":"audio/p6.mp3","p7":"audio/p7.mp3","p8":"audio/p8.mp3","p9":"audio/p9.mp3","p10":"audio/p10.mp3","p11":"audio/p11.mp3","p12":"audio/p12.mp3","p13":"audio/p13.mp3","p15":"audio/p15.mp3","p16":"audio/p16.mp3","p17":"audio/p17.mp3","p18":"audio/p18.mp3","p19":"audio/p19.mp3","p20":"audio/p20.mp3","p21":"audio/p21.mp3","p22":"audio/p22.mp3","p23":"audio/p23.mp3","p24":"audio/p24.mp3","p25":"audio/p25.mp3","p26":"audio/p26.mp3","p27":"audio/p27.mp3","p28":"audio/p28.mp3","p29":"audio/p29.mp3","p30":"audio/p30.mp3","p31":"audio/p31.mp3","p32":"audio/p32.mp3","p33":"audio/p33.mp3","p34":"audio/p34.mp3","p35":"audio/p35.mp3"};
+    let narrationAudio = null;
+
+    function getClipUrlForBlock(blk) {
+      if (state.mode === "press" || !blk) return null;
+      return NARRATION_CLIPS[blk.id] || null;
+    }
+
+    function stopNarrationClip() {
+      if (narrationAudio) {
+        narrationAudio.onended = null;
+        narrationAudio.onerror = null;
+        narrationAudio.pause();
+        narrationAudio.removeAttribute("src");
+        narrationAudio.load();
+        narrationAudio = null;
+      }
+    }
+
+    function playNarrationClip(url, index, currentSession) {
+      const audio = new Audio(url);
+      narrationAudio = audio;
+      audio.playbackRate = SPEECH_RATES[state.speechRateIdx];
+      if ("preservesPitch" in audio) audio.preservesPitch = true;
+
+      audio.onended = () => {
+        if (currentSession !== ttsSessionId || narrationAudio !== audio) return;
+        narrationAudio = null;
+        if (state.isPlaying && !state.isPaused) speakFromIndex(index + 1);
+      };
+      const fallbackToSystem = () => {
+        if (currentSession !== ttsSessionId) return;
+        if (narrationAudio === audio) narrationAudio = null;
+        speakWithSystemVoice(index, currentSession);
+      };
+      audio.onerror = fallbackToSystem;
+      audio.play().catch(fallbackToSystem);
+    }
+
     function updateVoiceButtonLabel() {
       const btn = document.getElementById("btn-tts-voice");
       if (!btn) return;
+      if (state.mode !== "press" && Object.keys(NARRATION_CLIPS).length > 0) {
+        btn.textContent = "录音女声";
+        return;
+      }
       const v = getChineseVoice();
       btn.textContent = v ? getFriendlyVoiceLabel(v) : "默认女声";
     }
@@ -1705,21 +1749,23 @@
     }
 
     function speakFromIndex(index) {
-      if (!("speechSynthesis" in window)) {
-        showToast("当前浏览器不支持语音朗读功能");
-        return;
-      }
       const activeBlocks = getActiveTTSBlocks();
       if (index < 0 || index >= activeBlocks.length) {
         stopSpeaking();
         showToast("全文朗读完毕");
         return;
       }
+      const clipUrl = getClipUrlForBlock(activeBlocks[index]);
+      if (!clipUrl && !("speechSynthesis" in window)) {
+        showToast("当前浏览器不支持语音朗读功能");
+        return;
+      }
 
       ttsSessionId += 1;
       const currentSession = ttsSessionId;
 
-      window.speechSynthesis.cancel();
+      stopNarrationClip();
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       state.speakingIndex = index;
       state.isPlaying = true;
       state.isPaused = false;
@@ -1733,6 +1779,15 @@
       }
       updateTTSBarUI();
 
+      if (clipUrl) {
+        playNarrationClip(clipUrl, index, currentSession);
+        return;
+      }
+      speakWithSystemVoice(index, currentSession);
+    }
+
+    function speakWithSystemVoice(index, currentSession) {
+      const activeBlocks = getActiveTTSBlocks();
       const utter = new SpeechSynthesisUtterance(activeBlocks[index].text);
       utter.lang = "zh-CN";
       utter.rate = SPEECH_RATES[state.speechRateIdx];
@@ -1741,6 +1796,7 @@
 
       utter.onend = () => {
         if (currentSession !== ttsSessionId) return;
+        if (narrationAudio) return;
         if (state.isPlaying && !state.isPaused) {
           speakFromIndex(index + 1);
         }
@@ -1748,6 +1804,7 @@
 
       utter.onerror = (ev) => {
         if (currentSession !== ttsSessionId) return;
+        if (narrationAudio) return;
         if (ev.error === "interrupted" || ev.error === "canceled") return;
         state.isPlaying = false;
         state.isPaused = false;
@@ -1759,16 +1816,20 @@
     }
 
     function togglePlayPause() {
-      if (!("speechSynthesis" in window)) {
-        showToast("当前浏览器不支持语音朗读");
-        return;
-      }
       if (state.isPlaying && !state.isPaused) {
-        window.speechSynthesis.pause();
+        if (narrationAudio) {
+          narrationAudio.pause();
+        } else if ("speechSynthesis" in window) {
+          window.speechSynthesis.pause();
+        }
         state.isPaused = true;
         updateTTSBarUI();
       } else if (state.isPlaying && state.isPaused) {
-        window.speechSynthesis.resume();
+        if (narrationAudio) {
+          narrationAudio.play().catch(() => {});
+        } else if ("speechSynthesis" in window) {
+          window.speechSynthesis.resume();
+        }
         state.isPaused = false;
         updateTTSBarUI();
       } else {
@@ -1779,6 +1840,7 @@
 
     function stopSpeaking() {
       ttsSessionId += 1;
+      stopNarrationClip();
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
@@ -2152,7 +2214,10 @@
         state.speechRateIdx = (state.speechRateIdx + 1) % SPEECH_RATES.length;
         saveState();
         updateTTSBarUI();
-        if (state.isPlaying && !state.isPaused && state.speakingIndex >= 0) {
+        if (narrationAudio) {
+          // 预录段落直接变速，不从头重播
+          narrationAudio.playbackRate = SPEECH_RATES[state.speechRateIdx];
+        } else if (state.isPlaying && !state.isPaused && state.speakingIndex >= 0) {
           speakFromIndex(state.speakingIndex);
         } else {
           showToast(`朗读语速已切换为 ${SPEECH_RATES[state.speechRateIdx].toFixed(1)}x`);
